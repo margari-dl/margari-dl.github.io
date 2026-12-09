@@ -14,6 +14,7 @@
     .actions{display:flex;flex-wrap:wrap;gap:11px;margin:24px 0}.btn{border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:750;cursor:pointer}.primary{background:var(--blue);color:white;box-shadow:0 6px 14px #465ee833}.primary:hover{background:#374ccf}.secondary{background:white;color:#384258;border:1px solid var(--line)}.result{display:none;background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;margin:20px 0;box-shadow:var(--shadow)}.result.show{display:block}.score{font-size:2.1rem;letter-spacing:-.04em;font-weight:850;margin:3px 0}.result p{margin:5px 0;color:var(--muted)}.sources{border-top:1px solid var(--line);margin-top:32px;padding:18px 4px;color:var(--muted);font-size:.9rem}.sources a{color:#465ee8}.foot{color:#929aab;font-size:.83rem;margin-top:14px}
     @media(max-width:600px){.wrap{width:min(100% - 22px,900px);padding-top:30px}.question{padding:16px;border-radius:15px}.explain{margin-left:0}.section-title{margin-top:23px}.option{padding:10px}.actions .btn{width:100%}}
     @media print{body{background:#fff}.wrap{width:100%;padding:0}.progressbox,.actions{display:none!important}.question{box-shadow:none;break-inside:avoid}.sources a{color:#222}}
+  .versions{margin:0 4px 18px;color:var(--muted);font-size:.95rem}.versions a{color:var(--blue);font-weight:700;text-decoration:none}.versions a:hover{text-decoration:underline}
   </style>
 </head>
 <body>
@@ -24,6 +25,7 @@
     <p class="intro">Тест для тех, кто только начинает знакомиться с ИИ. Проверьте, как задавать вопросы ChatGPT, оценивать ответы и понимать, для чего нужен Codex — без опыта программирования.</p>
     <div class="meta"><span class="pill">20 вопросов</span><span class="pill">Теория → практика</span><span class="pill">Результат только у вас в браузере</span></div>
   </header>
+  <nav class="versions" aria-label="Версии теста"><strong>Уровень:</strong> <a href="/self-study-quiz/">Для начинающих</a> · <a href="/self-study-quiz-advanced/">Посложнее</a></nav>
   <div class="progressbox" aria-label="Прогресс теста"><div class="progressline"><span id="progressText">Ответьте на вопросы</span><span id="progressCount">0 из 20</span></div><div class="track"><div class="bar" id="progressBar"></div></div></div>
   <form id="quiz">
     <h2 class="section-title">ChatGPT в повседневных задачах</h2>
