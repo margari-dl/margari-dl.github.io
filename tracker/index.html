@@ -512,11 +512,7 @@ details[open] > summary .openbtn svg{transform:rotate(180deg)}
       const left = last.kg - goal;
       $("tLeft").textContent = left <= 0 ? "цель!" : val(left) + " кг";
       if (left <= 0) $("tLeftN").textContent = "цель " + val(goal) + " кг достигнута";
-      else if (pace != null && pace < -0.1){
-        const weeks = left / -pace;
-        const d = new Date(Date.now() + weeks * 7 * DAY);
-        $("tLeftN").textContent = "при этом темпе ≈ " + d.toLocaleDateString("ru-RU", {month:"long", year:"numeric"});
-      } else $("tLeftN").textContent = "цель " + val(goal) + " кг";
+      else $("tLeftN").textContent = "цель " + val(goal) + " кг";
     } else {
       $("tLost").textContent = "—"; $("tLost").classList.remove("on"); $("tLostN").textContent = "—"; $("tLeft").textContent = "—"; $("tLeftN").textContent = "цель " + val(goal) + " кг";
     }
