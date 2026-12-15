@@ -144,11 +144,11 @@ input.bad{border-color:var(--bad)!important;background:var(--bad-bg)!important}
 input[readonly]{background:#F4F0E2!important;border-color:transparent!important;color:var(--navy);cursor:default;box-shadow:none!important}
 .fld{display:flex;flex-direction:column;gap:6px}
 .fld .lbl{font-size:15.5px;font-weight:700;color:var(--navy)}
-.vbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.vbtns button{font:inherit;font-size:17px;font-weight:800;min-height:48px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--navy);cursor:pointer}
-.vbtns button{white-space:nowrap}
+
+
+
 @media (max-width:640px){.g .fld.tank{grid-column:1/-1}}
-.vbtns button.on{background:var(--purple);border-color:var(--purple);color:#fff}
+
 .tgt{display:flex;align-items:center;gap:8px;margin-top:6px}
 .tgt span{font-size:13px;font-weight:800;text-transform:uppercase;color:var(--muted)}
 .tgt input{width:90px}
@@ -180,7 +180,7 @@ input[readonly]{background:#F4F0E2!important;border-color:transparent!important;
     <p class="sub" id="h1s">Корректируется готовый напиток.</p>
     <div class="g" style="margin-bottom:14px">
       <label><span id="v0l">Объём сейчас, л</span><input id="v0" inputmode="decimal"></label>
-      <div class="fld tank"><span id="vtl" class="lbl">Итоговый объём, л</span><input id="vt" readonly tabindex="-1" value="130 000"><div id="vtBtns" class="vbtns hide"><button type="button" data-v="130000" class="on">130 000 л</button></div></div>
+      <label class="wide">Максимальный итоговый объём, л<input id="vt" readonly tabindex="-1" value="130 000"></label>
     </div>
     <div class="tbl">
     <table class="stack">
@@ -268,7 +268,7 @@ function build(){
   $('h1t').textContent=soft?'Показатели купажного сиропа':'Показатели напитка';
   $('h1s').textContent=soft?'Корректируется купажный сироп.':'Корректируется готовый напиток.';
   $('v0l').textContent=soft?'Объём сиропа сейчас, л':'Объём напитка сейчас, л';
-  $('vt').classList.remove('hide');$('vtBtns').classList.add('hide');
+
   
   document.querySelectorAll('.alc').forEach(e=>e.classList.toggle('hide',soft));
   document.querySelectorAll('.softonly').forEach(e=>e.classList.toggle('hide',!soft));
@@ -327,8 +327,10 @@ function calc(){
   const skip=[...(missF.length<keys.length?missF.map(x=>x+' (нет факта)'):[]),...missS.map(x=>x+' (нет стандарта)')];
   if(skip.length&&act.length)warns.push('Не учитывается в расчёте: '+skip.join(', ')+'.');
 
-  const V0=n('v0'),Vt=130000,By=parseFloat($('sy').value),As=soft?Infinity:n('as');
+  const V0=n('v0'),Vt=n('vt'),By=parseFloat($('sy').value),As=soft?Infinity:n('as');
   const fail=t=>{warns.push(t);say();tb.innerHTML=rowsOut(null);};
+  if(!(Vt>0))return fail("Не задан предел объёма.");
+  if(V0>Vt)return fail(`Исходный объём превышает ${f(Vt,0)} л. Уменьшите объём партии.`);
   if(!act.length){if(!badS.length)warns.push(soft?'Введите фактические значения и стандарт, чтобы получить расчёт.':'Введите фактические значения, чтобы получить расчёт.');say();tb.innerHTML=rowsOut(null);return;}
   if(!(V0>0))return fail(soft?'Укажите объём сиропа.':'Укажите объём напитка.');
   const aA=!soft&&P.A.on, aE=P.E.on, aK=P.K.on;
@@ -337,7 +339,7 @@ function calc(){
 
   // крепость для пересчёта экстракта (если не введена — по стандарту или 0)
   const Aref=soft?0:(P.A.hasF?P.A.f:(P.A.hasS?(P.A.mn+P.A.mx)/2:0));
-  let Atgt=Aref;
+
   const A0=aA?P.A.f/100:0, as=As/100;
   const Sy=xFromE(By,0);
   const x0=P.E.hasF?xFromE(P.E.f,Aref):0;
@@ -346,7 +348,7 @@ function calc(){
   // Если всё в норме — не корректируем. Иначе к середине: показатели вне нормы и кислотность. Остальные (в норме) остаются как есть, только не выходят за стандарт.
   const anyOut=act.some(k=>P[k].f<P[k].mn||P[k].f>P[k].mx);
   const win=(o,t,k)=>{const toMid=anyOut&&(k==='K'||o.ttSet||o.f<o.mn||o.f>o.mx);if(!toMid)return[o.mn,o.mx];const T=o.T;if(o.edge)return[T,T];return[o.mn+t*(T-o.mn),o.mx-t*(o.mx-T)];};
-  const solve=t=>{
+  const solve=(t,Atgt)=>{
     const [aL,aH]=aA?win(P.A,t,'A'):[0,0], [eL,eH]=aE?win(P.E,t,'E'):[0,0], [kL,kH]=aK?win(P.K,t,'K'):[0,0];
     const Alo=aL/100,Ahi=aH/100,xlo=aE?xFromE(eL,Atgt):0,xhi=aE?xFromE(eH,Atgt):0,klo=kL*KF,khi=kH*KF;
     if(aE&&xlo>=Sy)return{err:'Стандарт по экстракту выше, чем в сиропе.'};
@@ -361,16 +363,27 @@ function calc(){
     if(water(Vm)<0){let lo=Vm,hi=Vm*2;while(water(hi)<0)hi*=2;for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(water(mid)<0)lo=mid;else hi=mid;}Vm=hi;}
     return{Vmin:Vm,need};
   };
-  let t=1,S=solve(1);
+  // При каждом подборе цели уточняем плотность по итоговой крепости.
+  const fit=t=>{
+    let result=solve(t,Aref);
+    if(aA&&aE)for(let i=0;i<5&&!result.err;i++){
+      const v=result.Vmin;
+      result=solve(t,(V0*A0+result.need(v).s*as)/v*100);
+    }
+    return result;
+  };
+  let S=fit(1);
   if(S.err)return fail(S.err);
-  // алкогольные: экстракт в цели пересчитываем при итоговой крепости, а не при исходной (важно, когда цель — граница стандарта)
-  if(aA&&aE)for(let i=0;i<5;i++){const V=S.Vmin,q=S.need(V);Atgt=(V0*A0+q.s*as)/V*100;S=solve(1);if(S.err)return fail(S.err);}
-  if(isFinite(Vt)&&S.Vmin>Vt+1e-6){
-    const S0=solve(0);
-    if(S0.err)return fail(S0.err);
-    if(S0.Vmin>Vt+1e-6){t=0;S=S0;warns.push(`Итоговый объём ${f(Vt,0)} л мал: даже до границы стандарта нужно не меньше ${f(S.Vmin,2)} л. Расчёт сделан для ${f(S.Vmin,2)} л.`);}
-    else{let lo=0,hi=1;for(let i=0;i<40;i++){const m=(lo+hi)/2,r=solve(m);if(!r.err&&r.Vmin<=Vt+1e-6)lo=m;else hi=m;}t=lo;S=solve(t);
-      warns.push(`Чтобы уложиться в итоговый объём ${f(Vt,0)} л, показатели доведены ближе к нижней границе стандарта, а не к середине.`);}
+  if(S.Vmin>Vt){
+    S=fit(0);
+    if(S.err)return fail(S.err);
+    if(S.Vmin>Vt)return fail(`В пределах ${f(Vt,0)} л достичь стандарта невозможно. Уменьшите объём партии.`);
+    let lo=0,hi=1;
+    for(let i=0;i<40;i++){
+      const mid=(lo+hi)/2,r=fit(mid);
+      if(!r.err&&r.Vmin<=Vt){lo=mid;S=r;}else hi=mid;
+    }
+    warns.push(`Чтобы уложиться в ${f(Vt,0)} л, цели скорректированы в пределах стандарта.`);
   }
   const need=S.need;let V=S.Vmin;
   const cl=x=>Math.abs(x)<1e-7?0:x;
@@ -393,9 +406,9 @@ function calc(){
   const Afd=soft?0:(out.A!==undefined?out.A:Aref);
   if(P.E.hasF)out.E=eFromX((V0*x0+Vy*Sy)/V,Afd);
   if(P.K.hasF)out.K=(V0*k0+m)/V/KF;
-  tb.innerHTML=rowsOut(out)+`<tr><td class="p">Объём, л</td><td data-l="Было">${f(V0,1)}</td><td data-l="Станет"><b>${f(V,2)}</b></td><td data-l="Итоговый">не больше ${f(Vt,0)}</td><td class="tg">${tag(V<=Vt+1e-6)}</td></tr>`;
+  tb.innerHTML=rowsOut(out)+`<tr><td class="p">Объём, л</td><td data-l="Было">${f(V0,1)}</td><td data-l="Станет"><b>${f(V,2)}</b></td><td data-l="Итоговый">не больше ${f(Vt,0)}</td><td class="tg">${tag(V<=Vt)}</td></tr>`;
 }
-document.querySelectorAll('#vtBtns button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#vtBtns button').forEach(x=>x.classList.toggle('on',x===b));calc();}));
+
 function resetFacts(){const sel=type==='soft'?'input.f,input.mn,input.mx,input.tt':'input.f';for(const i of $('rows').querySelectorAll(sel)){i.value='';i.classList.remove('bad');}$('v0').value='';if(type==='alc'){$('as').value='';const tt=$('rows').querySelector('input.tt');if(tt){tt.value=DEF.alc.rows[2][6];tt.classList.remove('bad');}}calc();const first=$('rows').querySelector('input.f');if(first)first.focus();}
 document.addEventListener('focusout',e=>{const t=e.target;if(t.matches&&t.matches('input.mn,input.mx')){const v=num(t.value);if(isFinite(v))t.value=(Math.round(v*10)/10).toLocaleString('ru-RU',{maximumFractionDigits:1});}});
 ['input','change','keyup','paste','cut','focusout'].forEach(ev=>document.addEventListener(ev,()=>{calc();setTimeout(calc,0);}));
