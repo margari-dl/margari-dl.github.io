@@ -298,6 +298,8 @@ function calc(){
     o.on=o.hasF&&o.hasS; o.lo=o.mn; o.hi=o.mx;
     const ttEl=tr.querySelector('.tt');o.tt=ttEl?num(ttEl.value):NaN;o.ttBad=false;o.ttAuto=false;o.ttSet=false;
     if(o.hasS){if(k==='K'){if(isFinite(o.tt)&&o.tt>=o.mn&&o.tt<=o.mx)o.T=o.tt;else{o.ttBad=isFinite(o.tt);o.ttAuto=true;o.T=o.mn+0.2*(o.mx-o.mn);}}
+      // При превышении крепости цель фиксирована даже при подборе под лимит объёма.
+      else if(!soft&&k==='A'&&o.hasF&&o.f>o.mx){o.edge='верхняя граница';o.T=o.mx;}
       // алкогольные: экстракт вне нормы ведём к ближайшей границе стандарта, а не к середине
       else if(!soft&&k==='E'&&o.hasF&&(o.f<o.mn||o.f>o.mx)){o.edge=o.f<o.mn?'нижняя граница':'верхняя граница';o.T=o.f<o.mn?o.mn:o.mx;}
       // безалкогольные: с/в — к цели, если она введена и в пределах стандарта; иначе к середине
@@ -317,7 +319,7 @@ function calc(){
   const rowsOut=out=>keys.map(k=>{const o=P[k];
     const was=o.hasF?f(o.f,2):'<span style="color:var(--muted)">не введено</span>';
     const will=o.on&&out?`<b>${f(out[k],2)}</b>`:(out&&o.hasF&&out[k]!==undefined?`<b>${f(out[k],2)}</b>`:'—');
-    const goal=o.hasS?(soft?f(o.mn,1)+' – '+f(o.mx,1):o.mn.toLocaleString('ru-RU',{minimumFractionDigits:1})+' – '+o.mx.toLocaleString('ru-RU',{minimumFractionDigits:1}))+`<br><small style="color:var(--muted);font-weight:600">${k==='K'||o.ttSet?'цель '+f(o.T,2)+(o.ttAuto?' (авто)':''):o.edge?o.edge+' '+f(o.T,2):'середина '+f(o.T,2)}</small>`:'<span style="color:var(--muted)">не указан</span>';
+    const goal=o.hasS?(soft?f(o.mn,1)+' – '+f(o.mx,1):o.mn.toLocaleString('ru-RU',{minimumFractionDigits:1})+' – '+o.mx.toLocaleString('ru-RU',{minimumFractionDigits:1}))+`<br><small style="color:var(--muted);font-weight:600">${k==='K'||o.ttSet?'цель '+f(o.T,2)+(o.ttAuto?' (авто)':''):o.edge?o.edge+' '+o.T.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:2}):'середина '+f(o.T,2)}</small>`:'<span style="color:var(--muted)">не указан</span>';
     const t=o.on&&out?tag(inStd(Math.round(out[k]*1000)/1000,o.mn,o.mx)):''; // округление: при цели на границе пересчёт плотности даёт сдвиг ~0,00001
     return `<tr><td class="p">${o.name}</td><td data-l="Было">${was}</td><td data-l="Станет">${will}</td><td data-l="Цель">${goal}</td><td class="tg">${t}</td></tr>`;}).join('');
 
@@ -344,8 +346,7 @@ function calc(){
   const Sy=xFromE(By,0);
   const x0=P.E.hasF?xFromE(P.E.f,Aref):0;
   const k0=P.K.hasF?P.K.f*KF:0;
-  // Окно цели: t=1 — к середине стандарта, t=0 — к ближайшей границе стандарта
-  // Если всё в норме — не корректируем. Иначе к середине: показатели вне нормы и кислотность. Остальные (в норме) остаются как есть, только не выходят за стандарт.
+  // При нехватке объёма расширяем допустимые интервалы, сохраняя фиксированные цели на границах.
   const anyOut=act.some(k=>P[k].f<P[k].mn||P[k].f>P[k].mx);
   const win=(o,t,k)=>{const toMid=anyOut&&(k==='K'||o.ttSet||o.f<o.mn||o.f>o.mx);if(!toMid)return[o.mn,o.mx];const T=o.T;if(o.edge)return[T,T];return[o.mn+t*(T-o.mn),o.mx-t*(o.mx-T)];};
   const solve=(t,Atgt)=>{
